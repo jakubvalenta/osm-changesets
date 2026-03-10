@@ -108,7 +108,11 @@ class ChangesetsForm(forms.Form):
 
         r = requests.get(
             "https://api.openstreetmap.org/api/0.6/changesets",
-            headers={"Accept": "application/json"},
+            headers={
+                "Accept": "application/json",
+                # Use custom user agent, because OpenStreetMap API returns 403 for the default one
+                "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",  # noqa: E501
+            },
             params=({"display_name": display_name} if display_name else {"user": str(uid)}),
             timeout=10,
         )
