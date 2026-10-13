@@ -15,7 +15,7 @@ from django_ratelimit.decorators import ratelimit
 
 from osm_changesets.forms import ChangesetsForm
 from osm_changesets.models import Changeset
-from osm_changesets.tasks import get_svg
+from osm_changesets.tasks import get_png, get_svg
 
 PAGE_SIZE = 10
 FEED_LIMIT = 10
@@ -90,6 +90,13 @@ class ChangesetListView(ListView):
         return context
 
 
+def changeset_png(request: HttpRequest, id: int) -> HttpResponse:
+    png = get_png(id)
+    if png is None:
+        return HttpResponse("Waiting for PNG rendering to complete", status=503)
+    return HttpResponse(png, content_type="image/png")
+
+
 def changeset_svg(request: HttpRequest, id: int) -> HttpResponse:
     svg = get_svg(id)
     if svg is None:
@@ -153,6 +160,10 @@ def redirect_list_by_display_name_view(request: HttpRequest, display_name: str):
 
 def redirect_list_by_uid_view(request: HttpRequest, uid: int):
     return redirect(reverse("list") + "?" + urlencode({"uid": uid}))
+
+
+def redirect_png_view(request: HttpRequest, uid: int, id: int):
+    return redirect(reverse("png", args=[id]))
 
 
 def redirect_svg_view(request: HttpRequest, uid: int, id: int):

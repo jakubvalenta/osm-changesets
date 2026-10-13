@@ -1,9 +1,10 @@
+import io
 import logging
 
-import staticmaps
 from celery import Celery
 from django.conf import settings
 from django.core.cache import cache
+from staticmap import CircleMarker, Polygon, StaticMap
 
 logger = logging.getLogger(__name__)
 
@@ -16,43 +17,40 @@ app = Celery(
 
 
 @app.task
-def render_svg(
+def render_png(
     id: int,
     max_lat: float,
     max_lon: float,
     min_lat: float,
     min_lon: float,
-    color: staticmaps.color.Color = staticmaps.color.BLUE,
-    width: int = 2,
+    color: str = "blue",
 ):
-    logger.info("Rendering SVG for changeset %d", id)
-    context = staticmaps.Context()
-    context.set_tile_provider(staticmaps.tile_provider_OSM)
+    logger.info("Rendering PNG for changeset %d", id)
+    static_map = StaticMap(800, 500)
     if min_lat == max_lat and min_lon == max_lon:
-        context.add_object(
-            staticmaps.Marker(staticmaps.create_latlng(min_lat, min_lon), color=color),
-        )
+        static_map.add_marker(CircleMarker((min_lon, min_lat), color=color, width=10))
     else:
-        context.add_object(
-            staticmaps.Area(
+        static_map.add_polygon(
+            Polygon(
                 [
-                    staticmaps.create_latlng(lat, lng)
-                    for lat, lng in [
-                        (min_lat, min_lon),
-                        (min_lat, max_lon),
-                        (max_lat, max_lon),
-                        (max_lat, min_lon),
-                        (min_lat, min_lon),
-                    ]
+                    (min_lon, min_lat),
+                    (min_lon, max_lat),
+                    (max_lon, max_lat),
+                    (max_lon, min_lat),
+                    (min_lon, min_lat),
                 ],
-                fill_color=staticmaps.color.TRANSPARENT,
-                color=color,
-                width=width,
+                fill_color=None,
+                outline_color=color,
             )
         )
-    drawing = context.render_svg(800, 500)
-    svg = drawing.tostring()
-    cache.set(f"changeset:{id}:svg", svg, 30 * 3600)
+    image = static_map.render()
+    buf = io.BytesIO()
+    image.save(buf, "PNG")
+    cache.set(f"changeset:{id}:png", buf.getvalue(), 30 * 3600)
+
+
+def get_png(id: int) -> bytes | None:
+    return cache.get(f"changeset:{id}:png")
 
 
 def get_svg(id: int) -> str | None:

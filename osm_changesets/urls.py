@@ -15,6 +15,11 @@ urlpatterns = [
         name="detail",
     ),
     path(
+        "changesets/<int:id>.png",
+        views.changeset_png,
+        name="png",
+    ),
+    path(
         "changesets/<int:id>.svg",
         views.changeset_svg,
         name="svg",
@@ -36,6 +41,7 @@ urlpatterns = [
         views.redirect_detail_by_display_name_view,
     ),
     path("changesets-by-uid/<int:uid>/<int:id>", views.redirect_detail_by_uid_view),
+    path("changesets-by-uid/<int:uid>/<int:id>.png", views.redirect_png_view),
     path("changesets-by-uid/<int:uid>/<int:id>.svg", views.redirect_svg_view),
     path(
         "changesets-by-display-name/<str:display_name>/atom.xml",

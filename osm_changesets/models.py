@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 from django.db import models
 from django.urls import reverse
 
-from osm_changesets.tasks import get_svg, render_svg
+from osm_changesets.tasks import get_png, render_png
 
 
 class Changeset(models.Model):
@@ -27,8 +27,8 @@ class Changeset(models.Model):
         return reverse("detail", args=[self.id]) + "?" + urlencode({"uid": self.uid})
 
     def render(self) -> None:
-        if get_svg(self.id) is None:
-            render_svg.delay(
+        if get_png(self.id) is None:
+            render_png.delay(
                 self.id,
                 max_lat=self.max_lat,
                 max_lon=self.max_lon,
