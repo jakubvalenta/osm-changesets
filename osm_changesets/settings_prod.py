@@ -14,7 +14,7 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": "osm-changesets",
-        "USER": "robot",
+        "USER": "osm-changesets",
         "CONN_MAX_AGE": 300,
     }
 }
